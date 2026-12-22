@@ -1,0 +1,48 @@
+// Membuat Jurnalku tetap bisa dibuka tanpa internet.
+// Halaman selalu dicoba dari internet dulu, jadi versi baru langsung terpakai.
+const CACHE = 'jurnalku-v6';
+const FILES = ['./', 'manifest.json', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
+// Stiker bawaan disimpan juga supaya bisa dipakai tanpa internet.
+const STIKER = ['stiker/bunga.js', 'stiker/buket.js', 'stiker/kupu.js', 'stiker/kucing.js', 'stiker/ultah.js', 'stiker/kopi.js', 'stiker/klip.js', 'stiker/catatan.js', 'stiker/pojok.js', 'stiker/washi.js', 'stiker/vintage.js', 'stiker/fashion.js', 'stiker/pohon.js', 'stiker/jamur.js', 'stiker/dongeng.js', 'stiker/lukisan.js', 'stiker/kartu.js', 'stiker/kuno.js', 'stiker/segel.js'];
+
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES).then(() => Promise.allSettled(STIKER.map(f => c.add(f))))).then(() => self.skipWaiting()));
+});
+
+self.addEventListener('activate', e => {
+  e.waitUntil(
+    caches.keys()
+      .then(keys => Promise.all(keys.filter(k => k.startsWith('jurnalku-') && k !== CACHE).map(k => caches.delete(k))))
+      .then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('fetch', e => {
+  const req = e.request, url = new URL(req.url);
+  if (req.method !== 'GET') return;
+
+  if (req.mode === 'navigate') {
+    e.respondWith((async () => {
+      const cache = await caches.open(CACHE);
+      try {
+        const res = await fetch(req, { signal: AbortSignal.timeout ? AbortSignal.timeout(6000) : undefined });
+        if (res.ok) e.waitUntil(cache.put('./', res.clone()));
+        return res;
+      } catch {
+        return (await cache.match('./')) || Response.error();
+      }
+    })());
+    return;
+  }
+
+  // Font dan ikon jarang berubah: pakai simpanan dulu.
+  if (url.origin === location.origin || /(^|\.)(googleapis|gstatic)\.com$/.test(url.hostname)) {
+    e.respondWith((async () => {
+      const cache = await caches.open(CACHE), hit = await cache.match(req);
+      if (hit) return hit;
+      const res = await fetch(req);
+      if (res.ok || res.type === 'opaque') e.waitUntil(cache.put(req, res.clone()));
+      return res;
+    })());
+  }
+});

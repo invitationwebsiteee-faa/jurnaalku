@@ -46,6 +46,7 @@ h1{font:700 23px/1 Grandstander,cursive;margin:4px 8px 0 0}
 #tabs button[aria-selected=true]{min-height:42px;margin-top:0}
 #book{padding:12px;border-radius:20px;background:color-mix(in srgb,var(--cov) 82%,#c0506f);box-shadow:0 14px 30px #a85a6e40,inset 0 2px 0 #fff8}
 #stage{position:relative;border-radius:10px;overflow:hidden;background:#fffdfb;touch-action:none;user-select:none;-webkit-user-select:none}
+#stage{isolation:isolate}.hl #cRise,.hl #cInk,.hl #cOver,.hl #lay{z-index:1}
 #stage canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #sel{position:absolute;border:2px dashed var(--hot);border-radius:6px;pointer-events:none}
 #sel i{position:absolute;width:26px;height:26px;border-radius:50%;background:#fff;border:3px solid var(--hot);pointer-events:auto;touch-action:none}
@@ -142,7 +143,7 @@ body:not([data-tema=planner]) #today,body:not([data-tema=planner]) #today2{displ
 <main id="view">
   <div id="wrap">
     <div id="tabs" role="tablist"></div>
-    <div id="book"><div id="stage"><canvas id="cPaper"></canvas><canvas id="cUnder"></canvas><canvas id="cInk"></canvas><canvas id="cLive"></canvas><canvas id="cOver"></canvas><div id="lay"><div id="sel" hidden><i id="hr" title="Putar"></i><i id="hw" title="Lebarkan kotak teks"></i><i id="hs" title="Ubah ukuran"></i></div><div id="ring" hidden></div></div><div id="wait">Membuka halaman</div></div></div>
+    <div id="book"><div id="stage"><canvas id="cPaper"></canvas><canvas id="cUnder"></canvas><canvas id="cMark"></canvas><canvas id="cRise" hidden></canvas><canvas id="cInk"></canvas><canvas id="cLive"></canvas><canvas id="cOver"></canvas><div id="lay"><div id="sel" hidden><i id="hr" title="Putar"></i><i id="hw" title="Lebarkan kotak teks"></i><i id="hs" title="Ubah ukuran"></i></div><div id="ring" hidden></div></div><div id="wait">Membuka halaman</div></div></div>
   </div>
 </main>
 <div id="zoom" role="group" aria-label="Ukuran tampilan"><button class="ic" id="zo" aria-label="Perkecil tampilan" title="Perkecil (Ctrl -)"></button><input type="range" id="zs" min="50" max="500" step="5" value="100" aria-label="Ukuran tampilan"><button class="ic" id="zi" aria-label="Perbesar tampilan" title="Perbesar (Ctrl +)"></button><span id="zp">100%</span><span id="hv"><button id="h0" aria-pressed="true">Kiri</button><button id="h1" aria-pressed="false">Kanan</button></span><button id="zf" title="Paskan ke layar (Ctrl 0)">Pas</button><button id="zk" aria-pressed="false" title="Sembunyikan menu supaya halaman lebih besar">Fokus</button></div>
@@ -502,9 +503,12 @@ function cut(o){
   for(let i=0;i<24;i++)g.drawImage(o.im,r+Math.cos(i/24*TAU)*r,r+Math.sin(i/24*TAU)*r,w,h);
   g.globalCompositeOperation='source-in';g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.globalCompositeOperation='source-over';g.drawImage(o.im,r,r,w,h);
   const d=document.createElement('canvas');d.width=c.width+m*2;d.height=c.height+m*2;const k=d.getContext('2d');k.shadowColor='#7a4a4a55';k.shadowBlur=r*1.6;k.shadowOffsetY=r*.5;k.drawImage(c,m,m);o.m=[m/c.width,m/c.height];c.width=0;return o.cut=d}
-const FONTS=['Patrick Hand','Caveat','Gaegu','Indie Flower','Shadows Into Light','Amatic SC','Grandstander','Dancing Script','Sacramento','Pacifico','Nunito','Quicksand','Poppins','Playfair Display','Special Elite','Londrina Solid','Raleway'];
-/* fonts installed on this computer are used by name only: no font file is shipped with the page */
-const LOKAL=['Milky Coffee','Magic School','Les Flos Chaos','Janda Manatee Solid','Janda Manatee Bubble','Super Dream','Super Funky','Hey Comic','Bakso Sapi','KLASIKAP','Jelly Choco','Bratsy Script Demo','Scripto','Pagi Senja','Philanthropy','TS-kaewPet-NP','Sloop Script','JMH Typewriter','sanrello','Segoe Print','Segoe Script','Ink Free','Bradley Hand ITC','Kristen ITC','Tempus Sans ITC','Lucida Handwriting','Mistral','Gabriola','Cooper Black'];
+const FONTS=['Patrick Hand','Caveat','Gaegu','Indie Flower','Shadows Into Light','Amatic SC','Grandstander','Dancing Script','Sacramento','Pacifico','Nunito','Quicksand','Poppins','Playfair Display','Special Elite','Londrina Solid','Raleway','Kalam','Chewy','Caprasimo','Kaushan Script','Yellowtail','Pinyon Script','Great Vibes'];
+/* the user's own fonts: one file each in font/, loaded when first used */
+const BAWA={"Milky Coffee":"milky","Magic School":"magic","Les Flos Chaos":"flos","Janda Manatee Solid":"jandasolid","Janda Manatee Bubble":"jandabubble","Super Dream":"superdream","Super Funky":"superfunky","Hey Comic":"heycomic","Bakso Sapi":"bakso","KLASIKAP":"klasikap","Scripto":"scripto","Pagi Senja":"pagisenja","Philanthropy":"philan","TS-kaewPet-NP":"kaewpet","JMH Typewriter":"jmh","sanrello":"sanrello"},bawa={};
+function bawaFont(n){if(!Object.hasOwn(BAWA,n)||mine.some(x=>x.n===n))return;return bawa[n]||(bawa[n]=new Promise((ok,no)=>{const s=BAWA[n],e=document.createElement('script');e.src='font/'+s+'.js';e.onload=()=>{const d=window.HURUF?.[s];if(!d)return no();const q=atob(d),u=new Uint8Array(q.length);for(let i=0;i<q.length;i++)u[i]=q.charCodeAt(i);delete window.HURUF[s];ok(u.buffer)};e.onerror=no;document.head.append(e)}).then(b=>{if(!mine.some(x=>x.n===n))return face(n,b)}).catch(()=>{setTimeout(()=>{delete bawa[n];for(const k of[...asked])if(k.endsWith(n))asked.delete(k)},8000)}))}
+/* these belong to the computer and are used by name only; other devices show the look-alike */
+const MIRIP={"Jelly Choco":"Chewy","Bratsy Script Demo":"Yellowtail","Sloop Script":"Pinyon Script","Segoe Print":"Kalam","Segoe Script":"Kalam","Ink Free":"Patrick Hand","Bradley Hand ITC":"Kalam","Kristen ITC":"Patrick Hand","Tempus Sans ITC":"Patrick Hand","Lucida Handwriting":"Yellowtail","Mistral":"Kaushan Script","Gabriola":"Great Vibes","Cooper Black":"Caprasimo"},LOKAL=Object.keys(MIRIP),fam=n=>`"${n}"${MIRIP[n]?`, "${MIRIP[n]}"`:''}`;
 const installed=()=>LOKAL.filter(f=>['monospace','serif'].some(b=>{mg.font='60px '+b;const a=mg.measureText('mwiQ1&agj').width;mg.font=`60px "${f}",${b}`;return mg.measureText('mwiQ1&agj').width!==a}));
 const okFont=n=>typeof n==='string'&&/^[\w][\w .-]{0,59}$/.test(n);
 let mine=[];
@@ -514,11 +518,11 @@ function fontName(buf,file){try{const v=new DataView(buf),n=v.getUint16(4);for(l
   const s=file.replace(/\.\w+$/,'').replace(/[^\w .-]/g,' ').trim().slice(0,60);return okFont(s)?s:'Font '+(mine.length+1)}
 async function face(n,buf){const x=new FontFace(n,buf);await x.load();for(const q of[...document.fonts])if(q.jurnal===n)document.fonts.delete(q);x.jurnal=n;document.fonts.add(x);wraps=new WeakMap;items();place()}
 async function loadFonts(){if(!store.blob)return;mine=(await store.list('fonts')).map(([id,v])=>({id,...v})).filter(x=>okFont(x.n));for(const x of mine)store.blob(x.a).then(b=>b.arrayBuffer()).then(b=>face(x.n,b)).catch(()=>{})}
-const fnt=t=>`${t.b?700:400} ${t.fs}px "${t.ff}", Nunito, sans-serif`,LH=1.3,mg=document.createElement('canvas').getContext('2d');
+const fnt=t=>`${t.b?700:400} ${t.fs}px ${fam(t.ff)}, Nunito, sans-serif`,LH=1.3,mg=document.createElement('canvas').getContext('2d');
 let wraps=new WeakMap;const asked=new Set;
 function lines(t){
   let o=wraps.get(t);if(o)return o;const key=(t.b?700:400)+t.ff;
-  if(!asked.has(key)){asked.add(key);document.fonts.load(fnt(t),t.s||'a').then(()=>{wraps=new WeakMap;items();place()}).catch(()=>{})}
+  if(!asked.has(key)){asked.add(key);bawaFont(t.ff);document.fonts.load(fnt(t),t.s||'a').then(()=>{wraps=new WeakMap;items();place()}).catch(()=>{})}
   mg.font=fnt(t);const fits=s=>mg.measureText(s).width<=t.w+.5;o=[];
   for(const para of t.s.split('\n')){let cur='';
     for(let w of para.match(/[^ ]* +|[^ ]+$/g)||[]){if(cur&&!fits((cur+w).trimEnd())){o.push(cur.trimEnd());cur=''}
@@ -566,23 +570,33 @@ function leave(quiet){
 /* pens and rubber get finer inside a box, since it is shown so much larger */
 const fine=()=>cell?Math.max(.5,Math.min(1,.62/scale)):1;
 let ed=null,P=null,scale=.5,fitMode=true,sel=null,hist=[],redo=[],hq=0,iq=0;
-const cv=Object.fromEntries(['Paper','Under','Ink','Live','Over'].map(n=>[n,$('c'+n).getContext('2d')]));
+const cv=Object.fromEntries(['Paper','Under','Mark','Rise','Ink','Live','Over'].map(n=>[n,$('c'+n).getContext('2d')]));
 const fitS=()=>{const v=$('view');if(cell)return phone()?Math.min((v.clientWidth-34)/R.w,(v.clientHeight-32)/R.h):Math.min((v.clientWidth-60)/R.w,(v.clientHeight-114)/R.h);if(phone())return(v.clientWidth-14)/(W/2);const a=(v.clientWidth-50)/W,b=(v.clientHeight-(innerWidth>1000?94:146))/H;return v.clientHeight<340?a:Math.max(.2,Math.min(a,b))};
 const res=()=>cell?Math.min(scale*Math.min(devicePixelRatio||1,LITE?2.5:3),(LITE?1300:2400)/R.w):LITE?Math.min(scale*Math.min(devicePixelRatio||1,2.5),1.4):Math.min(scale*(devicePixelRatio||1),2.4);
 const wipe=g=>{g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,g.canvas.width,g.canvas.height);const z=g.canvas.width/R.w;g.setTransform(z,0,0,z,-R.x*z,-R.y*z);return z};
 const meet=(a,b)=>a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1];
-function inkTo(g,b){let l=b?P.s.filter(s=>meet(s.b,b)):P.s;if(lift)l=l.filter(s=>!lift.has(s));for(const s of l)if(s.t==='stabilo')stroke(g,s);for(const s of l)if(s.t!=='stabilo')stroke(g,s)}
+/* hl: true for the highlighter only, false for the pens only */
+function inkTo(g,b,hl){let l=b?P.s.filter(s=>meet(s.b,b)):P.s;if(lift)l=l.filter(s=>!lift.has(s));if(hl!==false)for(const s of l)if(s.t==='stabilo')stroke(g,s);if(!hl)for(const s of l)if(s.t!=='stabilo')stroke(g,s)}
 /* with a box, only that part of the page is drawn again */
 let ib=null;
 function ink(b){ib=!b||ib==='all'?'all':ib?[Math.min(ib[0],b[0]),Math.min(ib[1],b[1]),Math.max(ib[2],b[2]),Math.max(ib[3],b[3])]:b;
-  if(hq)return;hq=requestAnimationFrame(()=>{hq=0;const q=ib,g=cv.Ink;ib=null;if(!P)return;if(q==='all'){wipe(g);inkTo(g,cell&&[R.x,R.y,R.x+R.w,R.y+R.h]);return}
-    const x=q[0]-3,y=q[1]-3,w=q[2]-x+3,h=q[3]-y+3;g.save();g.beginPath();g.rect(x,y,w,h);g.clip();g.clearRect(x,y,w,h);inkTo(g,[x,y,x+w,y+h]);g.restore()})}
-function items(){if(iq)return;iq=requestAnimationFrame(()=>{iq=0;if(!P)return;const top=P.i.some(t=>t.top),u=cv.Under.canvas,o=cv.Over.canvas;o.hidden=!top;if(o.width!==(top?u.width:1)){o.width=top?u.width:1;o.height=top?u.height:1}const z=wipe(cv.Under);wipe(cv.Over);for(const t of P.i)item(t.top?cv.Over:cv.Under,t,z);box()})}
+  if(hq)return;hq=requestAnimationFrame(()=>{hq=0;const q=ib;ib=null;if(!P)return;for(const[g,hl]of[[cv.Ink,false],[cv.Mark,true]])inkPart(g,hl,q);riseCheck()})}
+function inkPart(g,hl,q){if(q==='all'){wipe(g);inkTo(g,cell&&[R.x,R.y,R.x+R.w,R.y+R.h],hl);return}
+    const x=q[0]-3,y=q[1]-3,w=q[2]-x+3,h=q[3]-y+3;g.save();g.beginPath();g.rect(x,y,w,h);g.clip();g.clearRect(x,y,w,h);inkTo(g,[x,y,x+w,y+h],hl);g.restore()}
+/* typed words that a highlighter line crosses are drawn above it, with whatever lies on top of them */
+const edge=t=>{const h=boxH(t),c=Math.abs(Math.cos(t.r)),s=Math.abs(Math.sin(t.r)),a=(t.w*c+h*s)/2,b=(t.w*s+h*c)/2;return[t.x-a,t.y-b,t.x+a,t.y+b]};
+function risen(){
+  const S=new Set,hl=P.s.filter(s=>s.t==='stabilo').map(s=>s.b);if(busy?.k==='draw'&&busy.s.t==='stabilo'){const w=busy.s.w/2,b=[1e9,1e9,-1e9,-1e9];for(const q of busy.s.p){b[0]=Math.min(b[0],q[0]-w);b[1]=Math.min(b[1],q[1]-w);b[2]=Math.max(b[2],q[0]+w);b[3]=Math.max(b[3],q[1]+w)}hl.push(b)}
+  if(!hl.length)return S;const up=[];for(const t of P.i){if(t.top)continue;const e=edge(t);if((t.k==='text'||t.k==='huruf')&&hl.some(b=>meet(b,e))||up.some(b=>meet(b,e))){S.add(t);up.push(e)}}return S}
+const riseKey=S=>[...S].map(t=>t.id).join();
+function riseCheck(){if(riseKey(risen())!==riseCheck.k)paintI()}
+function items(){if(iq)return;iq=requestAnimationFrame(()=>{iq=0;paintI()})}
+function paintI(){if(!P)return;const S=risen(),rc=cv.Rise.canvas,uw=cv.Under.canvas;riseCheck.k=riseKey(S);rc.hidden=!S.size;if(rc.width!==(S.size?uw.width:1)||S.size&&rc.height!==uw.height){rc.width=S.size?uw.width:1;rc.height=S.size?uw.height:1}wipe(cv.Rise);const top=P.i.some(t=>t.top),u=cv.Under.canvas,o=cv.Over.canvas;o.hidden=!top;if(o.width!==(top?u.width:1)){o.width=top?u.width:1;o.height=top?u.height:1}const z=wipe(cv.Under);wipe(cv.Over);for(const t of P.i)item(t.top?cv.Over:S.has(t)?cv.Rise:cv.Under,t,z);box()}
 function drawPaper(){if(P){wipe(cv.Paper);paper(cv.Paper,P.id,P.m,!cell)}}
 function box(){if(sel)isel=null;const t=P&&(inkNow()||P.i.find(q=>q.id===sel)),e=$('sel');e.hidden=!t||tool!=='pilih';if(!t)return;const h=t.s?.map?t.h:boxH(t);e.style.cssText=`width:${t.w*scale}px;height:${h*scale}px;left:${(t.x-t.w/2)*scale}px;top:${(t.y-h/2)*scale}px;transform:rotate(${t.r}rad)`;$('hw').hidden=t.k!=='text'}
 function size(now){
   $('stage').style.width=R.w*scale+'px';$('stage').style.height=R.h*scale+'px';$('lay').style.transform=`translate(${-R.x*scale}px,${-R.y*scale}px)`;box();place();const pc=Math.round(scale/fitS()*100);$('zp').textContent=pc+'%';$('zs').value=pc;clearTimeout(size.t);
-  const go=()=>{const z=res(),key=[Math.round(R.w*z),R.x,R.y].join();if(size.k===key)return;size.k=key;for(const n in cv){if(n==='Over')continue;cv[n].canvas.width=Math.round(R.w*z);cv[n].canvas.height=Math.round(R.h*z);wipe(cv[n])}drawPaper();ink();items()};if(now===true)go();else size.t=setTimeout(go,LITE?140:60)}
+  const go=()=>{const z=res(),key=[Math.round(R.w*z),R.x,R.y].join();if(size.k===key)return;size.k=key;for(const n in cv){if(n==='Over'||n==='Rise')continue;cv[n].canvas.width=Math.round(R.w*z);cv[n].canvas.height=Math.round(R.h*z);wipe(cv[n])}drawPaper();ink();items()};if(now===true)go();else size.t=setTimeout(go,LITE?140:60)}
 function fit(now){fitMode=true;scale=fitS();size(now);if(phone()&&!cell)half(side)}
 let side=0;
 function half(n,soft){side=n;const v=$('view'),x=$('stage').getBoundingClientRect().left-v.getBoundingClientRect().left+v.scrollLeft+n*W/2*scale-(v.clientWidth-W/2*scale)/2;v.scrollTo({left:x,behavior:soft&&!matchMedia('(prefers-reduced-motion:reduce)').matches?'smooth':'auto'});sideUi()}
@@ -645,7 +659,7 @@ const goTab=k=>{const n=new Date,o=P&&kind(P.id);open(k==='catatan'?notes().at(-
 /* ---------- tools ---------- */
 const TOOLS=[['pena','Pena','P'],['spidol','Spidol','S'],['stabilo','Stabilo','H'],['hapus','Hapus','E'],['teks','Teks','T'],['selotip','Selotip','W'],['pilih','Pilih','V'],['geser','Geser','G']];
 let tool='pena',busy=null,penSeen=false,space=false;
-const set={pena:{c:COCOA,w:4},spidol:{c:COCOA,w:9},stabilo:{c:1,w:28},hapus:{w:30},selotip:{c:0,m:'garis',w:38},teks:{c:COCOA,ff:'Patrick Hand',fs:34,al:'left',b:false}};
+const set={pena:{c:COCOA,w:4},spidol:{c:COCOA,w:9},stabilo:{c:1,w:28,l:true},hapus:{w:30},selotip:{c:0,m:'garis',w:38},teks:{c:COCOA,ff:'Patrick Hand',fs:34,al:'left',b:false}};
 const RANGE={pena:[1.5,14],spidol:[3,40],stabilo:[14,60],hapus:[8,120],selotip:[18,80]};
 $('dock').innerHTML=TOOLS.map(([k,n,s])=>`<button id="t-${k}" data-t="${k}" title="${n} (${s})">${svg(k)}${n}</button>`).join('')+`<button id="undo" title="Urungkan (Ctrl+Z)">${svg('undo')}Urungkan</button><button id="redo" title="Ulangi (Ctrl+Y)">${svg('redo')}Ulangi</button><button class="ph" id="dLib">${svg('stiker')}Stiker</button><button class="ph" id="dMenu" aria-expanded="false">${svg('menu')}Menu</button>`;
 tabUi('minggu-');
@@ -657,7 +671,7 @@ const sws=(l,cur)=>`<div class="sws">${l.map(([v,c])=>`<button class="sw" data-c
 function opts(){
   const e=$('opt'),o=tool==='teks'?null:set[tool],tx=textNow(),pen=tool==='pena'||tool==='spidol';let h='';
   if(tool==='teks'||tx){const q=tx||set.teks;
-    h+=`<button class="out" id="ff" style="font-family:'${q.ff}';font-size:19px" title="Pilih font">${q.ff}</button>`+sws([COCOA,...pal.map(deep),'#ffffff'].map(c=>[c,c]),q.c)+`<input type="color" id="cust" aria-label="Warna lain" title="Warna lain" value="${q.c}"><label class="row">Ukuran <input type="range" id="fs" min="14" max="160" value="${q.fs}"></label><div class="row"><button class="pt" data-b="1" aria-pressed="${!!q.b}" style="font-weight:700">Tebal</button>${[['left','Kiri'],['center','Tengah'],['right','Kanan']].map(([k,n])=>`<button class="pt" data-al="${k}" aria-pressed="${q.al===k}">${n}</button>`).join('')}</div>`;
+    h+=`<button class="out" id="ff" style='font-family:${fam(q.ff)};font-size:19px' title="Pilih font">${q.ff}</button>`+sws([COCOA,...pal.map(deep),'#ffffff'].map(c=>[c,c]),q.c)+`<input type="color" id="cust" aria-label="Warna lain" title="Warna lain" value="${q.c}"><label class="row">Ukuran <input type="range" id="fs" min="14" max="160" value="${q.fs}"></label><div class="row"><button class="pt" data-b="1" aria-pressed="${!!q.b}" style="font-weight:700">Tebal</button>${[['left','Kiri'],['center','Tengah'],['right','Kanan']].map(([k,n])=>`<button class="pt" data-al="${k}" aria-pressed="${q.al===k}">${n}</button>`).join('')}</div>`;
     if(!tx)h+='<span class="hint">Klik di halaman untuk mulai mengetik</span>'}
   if(o){
     if(pen)h+=sws([COCOA,...pal.map(deep),'#ffffff'].map(c=>[c,c]),o.c);else if(tool!=='hapus')h+=sws(pal.map((c,i)=>[i,c]),o.c);
@@ -665,6 +679,7 @@ function opts(){
     if(tool==='selotip')h+=`<div class="row">${['polos','garis','titik','kotak'].map(m=>`<button class="pt" data-m="${m}" aria-pressed="${o.m===m}">${m[0].toUpperCase()+m.slice(1)}</button>`).join('')}</div>`;
     h+=`<label class="row">Ukuran <input type="range" id="wd" min="${RANGE[tool][0]}" max="${RANGE[tool][1]}" step="0.5" value="${o.w}"></label>`;
     if(pen||tool==='stabilo')h+='<button class="out lz" data-a="tulis" title="Pindahkan atau ubah ukuran tulisan tangan">Pindah tulisan</button>';
+    if(tool==='stabilo')h+=`<button class="pt lz" data-a="lurus" aria-pressed="${o.l}">Garis lurus</button>`;
     if(tool==='selotip')h+='<span class="hint">Tarik garis di halaman untuk menempel</span>';
   }else if(tool==='pilih'){
     const t=P&&P.i.find(q=>q.id===sel),k=inkNow(),lz=`<button class="pt lz" data-a="lasso" aria-pressed="${lasso}">Lingkari tulisan</button>`;
@@ -685,7 +700,7 @@ function sty(q,done=true){
   if(ed){ed.t={...ed.t,...q};place()}else{sb??=snap();const n=turn(t,{...t,...q});P.i=P.i.map(z=>z===t?n:z);items();if(done){commit(sb);sb=null}}
   if(done)opts()}
 function place(){
-  if(!ed)return;const t=ed.t,e=ed.e,k=Math.max(1,16/(t.fs*scale)),z=scale*k;e.style.cssText=`font:${t.b?700:400} ${t.fs*z}px/${LH} "${t.ff}",Nunito,sans-serif;color:${t.c};text-align:${t.al};width:${t.w*z}px;height:0;left:${ed.x*scale}px;top:${ed.y*scale}px;transform:scale(${1/k});transform-origin:0 0${t.c==='#ffffff'?';background:#0004':''}`;
+  if(!ed)return;const t=ed.t,e=ed.e,k=Math.max(1,16/(t.fs*scale)),z=scale*k;e.style.cssText=`font:${t.b?700:400} ${t.fs*z}px/${LH} ${fam(t.ff)},Nunito,sans-serif;color:${t.c};text-align:${t.al};width:${t.w*z}px;height:0;left:${ed.x*scale}px;top:${ed.y*scale}px;transform:scale(${1/k});transform-origin:0 0${t.c==='#ffffff'?';background:#0004':''}`;
   e.style.height=Math.max(e.scrollHeight,t.fs*LH*z)+'px'}
 function type(t,isNew){
   finish();const b=snap(),h=boxH(t);tool='teks';showTool();sel=isel=null;
@@ -704,8 +719,8 @@ $('zoom').addEventListener('pointerdown',e=>{if(e.target.closest('button'))e.pre
 $('opt').addEventListener('change',e=>{if(e.target.id==='fs')sty({fs:+e.target.value});if(e.target.id==='cust'&&inkNow())return inkTint(e.target.value);if(e.target.id==='cust'&&tintNow())edit(t=>({...t,c:e.target.value}));else if(e.target.id==='cust'&&(tool==='teks'||textNow()))sty({c:e.target.value})});
 function fontUi(){
   const c=textNow()||set.teks,own=new Set(mine.map(x=>x.n)),b=f=>`<button data-f="${f}" aria-pressed="${c.ff===f}" style="font-family:'${f}'">${f}</button>`,loc=installed().filter(f=>!own.has(f));
-  $('fonts').innerHTML=(mine.length?'<h3>Font tambahanmu</h3>'+mine.map(x=>`<div>${b(x.n)}<button class="x" data-x="${x.id}" aria-label="Hapus font ${x.n}" title="Hapus font">×</button></div>`).join(''):'')+(loc.length?'<h3>Dari perangkat ini</h3><p class="hint">Hanya tampil di perangkat yang punya font ini.</p>'+loc.map(b).join(''):'')+'<h3>Bawaan jurnal</h3>'+FONTS.filter(f=>!own.has(f)).map(b).join('');
-  $('fAdd').hidden=!store?.blob}
+  $('fonts').innerHTML=(mine.length?'<h3>Font tambahanmu</h3>'+mine.map(x=>`<div>${b(x.n)}<button class="x" data-x="${x.id}" aria-label="Hapus font ${x.n}" title="Hapus font">×</button></div>`).join(''):'')+'<h3>Font pilihanmu</h3>'+Object.keys(BAWA).filter(f=>!own.has(f)).map(b).join('')+(loc.length?'<h3>Dari perangkat ini</h3><p class="hint">Di perangkat yang tidak punya font ini, tulisannya memakai font yang mirip.</p>'+loc.map(b).join(''):'')+'<h3>Bawaan jurnal</h3>'+FONTS.filter(f=>!own.has(f)).map(b).join('');
+  $('fAdd').hidden=!store?.blob;Object.keys(BAWA).forEach(bawaFont)}
 $('hTx').oninput=e=>{hu.s=e.target.value;hurShow()};$('hTx').onkeydown=e=>{if(e.key==='Enter')$('hGo').click()};$('hAc').onclick=()=>{hu.sd=1+Math.floor(Math.random()*9e4);hurShow()};
 $('hSt').onclick=e=>{const k=e.target.dataset.k;if(k){hu.st=k;hurShow()}};
 $('hGo').onclick=()=>{const s=hu.s.trim(),{st,sd,t}=hu;if(!s)return;$('dHur').close();if(!t)return hurPut({s,st,sd});const a=huruf(t.s,t.st,t.sd),b=huruf(s,st,sd);edit(q=>({...q,s,st,sd,w:Math.min(1500,q.w/a.width*b.width)}))};
@@ -719,7 +734,7 @@ $('opt').addEventListener('input',e=>{if(tintNow()||inkNow())return;if(e.target.
 $('opt').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;const d=b.dataset,o=set[tool];
   if(b.id==='ff'){fontUi();$('fMsg').textContent='';return $('dFont').showModal()}
-  if(d.a==='tulis')return inkPick();if(d.a==='lasso'){lasso=!lasso;return opts()}if(d.c!=null&&inkNow())return inkTint(d.c);if(d.c!=null&&tintNow())return edit(t=>({...t,c:d.c}));
+  if(d.a==='tulis')return inkPick();if(d.a==='lurus'){o.l=!o.l;return opts()}if(d.a==='lasso'){lasso=!lasso;return opts()}if(d.c!=null&&inkNow())return inkTint(d.c);if(d.c!=null&&tintNow())return edit(t=>({...t,c:d.c}));
   if(tool==='teks'||textNow()){if(d.c!=null)return sty({c:d.c});if(d.b)return sty({b:!(textNow()||set.teks).b});if(d.al)return sty({al:d.al})}
   if(d.c!=null){o.c=d.c[0]==='#'?d.c:+d.c;opts()}else if(d.m){o.m=d.m;opts()}
   else if(d.f)edit(t=>({...t,f:d.f}));else if(d.a)act(d.a)});
@@ -794,7 +809,7 @@ function tip(g,b){
   if(!b.n){b.n=1;g.lineWidth=wd(p[0]);g.beginPath();g.moveTo(p[0][0],p[0][1]);g.lineTo(p[0][0]+.01,p[0][1]);g.stroke()}
   for(;b.n<n-1;b.n++){const q=p[b.n],a=from(b.n),e=mx(q,p[b.n+1]);g.lineWidth=wd(q);g.beginPath();g.moveTo(a[0],a[1]);g.quadraticCurveTo(q[0],q[1],e[0],e[1]);g.stroke()}
   if(n>1){const a=from(n-1);g.lineWidth=wd(p[n-1])*.9;g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(p[n-1][0],p[n-1][1]);g.stroke()}}
-function live(){if(lq)return;lq=requestAnimationFrame(()=>{lq=0;if(busy?.k==='draw'&&busy.s.t!=='stabilo'){if(!busy.n)wipe(cv.Live);return tip(cv.Live,busy)}wipe(cv.Live);if(busy?.k==='draw')stroke(cv.Live,busy.s);if(busy?.k==='tape'&&busy.t)item(cv.Live,busy.t,1);inkLive(cv.Live)})}
+function live(){if(lq)return;lq=requestAnimationFrame(()=>{lq=0;const hl=busy?.k==='draw'&&busy.s.t==='stabilo';st.classList.toggle('hl',hl);if(hl)riseCheck();if(busy?.k==='draw'&&busy.s.t!=='stabilo'){if(!busy.n)wipe(cv.Live);return tip(cv.Live,busy)}wipe(cv.Live);if(busy?.k==='draw')stroke(cv.Live,busy.s);if(busy?.k==='tape'&&busy.t)item(cv.Live,busy.t,1);inkLive(cv.Live)})}
 const tp=new Map,mid=()=>{const[a,b]=[...tp.values()];return{x:(a[0]+b[0])/2,y:(a[1]+b[1])/2,d:Math.hypot(a[0]-b[0],a[1]-b[1])||1}};
 function typeAt(x,y){const q=hit(x,y);if(q&&q.k==='text')return type(q);const o={...set.teks},w=cell?Math.max(R.w*.35,Math.min(420,R.x+R.w-8-x)):Math.max(160,Math.min(420,(phone()&&x<W/2?W/2:W)-20-x));if(cell)o.fs=Math.min(o.fs,Math.round(R.w/11));type({id:nid(),k:'text',s:'',x:x+w/2,y,w,r:0,...o},true)}
 let tap=null,pq=0;
@@ -822,12 +837,13 @@ st.addEventListener('pointerdown',e=>{
     isel=null;sel=q?q.id:null;box();opts();busy=q?{k:'move',id,b,o:q,x,y}:{k:'lasso',id,p:[[x,y]]};return}
   if(t==='hapus'){busy={k:'rub',id,b,x,y};rub(x,y);return}
   if(t==='selotip'){busy={k:'tape',id,b,x,y};return}
-  const o=set[t];busy={k:'draw',id,b,pr:.5,x,y};busy.s={t,c:colour(o),w:o.w*fine(),p:[[x,y,press(e,busy,20)]]};live()});
+  const o=set[t];busy={k:'draw',id,b,pr:.5,x,y};busy.line=t==='stabilo'&&o.l;busy.s={t,c:colour(o),w:o.w*fine(),p:[[x,y,press(e,busy,20)]]};live()});
 st.addEventListener('pointermove',e=>{
   if(tool==='hapus'&&P&&e.pointerType!=='touch'){const[x,y]=at(e),r=$('ring'),w=set.hapus.w*fine()*scale;r.hidden=false;r.style.cssText=`left:${x*scale}px;top:${y*scale}px;width:${w}px;height:${w}px`}
   if(tp.has(e.pointerId)){tp.set(e.pointerId,[e.clientX,e.clientY]);if(busy?.k==='pinch'){pq=pq||requestAnimationFrame(()=>{pq=0;if(busy?.k!=='pinch'||tp.size<2)return;const m=mid(),o=busy.m;busy.m=m;$('view').scrollLeft-=m.x-o.x;$('view').scrollTop-=m.y-o.y;zoom(m.d/o.d,m.x,m.y)});return}}
   const b=busy;if(!b||b.id!==e.pointerId||!P)return;const[x,y]=at(e);
   if(b.k==='pan'){$('view').scrollLeft=b.l-(e.clientX-b.x);$('view').scrollTop=b.t-(e.clientY-b.y);return}
+  if(b.k==='draw'&&b.line){const a=b.s.p[0],u=Math.abs(x-a[0]),v=Math.abs(y-a[1]);if(u+v>3)b.s.p=[a,[v<u*.18?x:u<v*.18?a[0]:x,v<u*.18?a[1]:y,.5]];live();return}
   if(b.k==='draw'){const l=e.getCoalescedEvents?.()||[];for(const q of l.length?l:[e]){const[u,v]=at(q);b.x+=(u-b.x)*.65;b.y+=(v-b.y)*.65;const a=b.s.p.at(-1),d=Math.hypot(b.x-a[0],b.y-a[1]);if(d>1.1)b.s.p.push([b.x,b.y,press(q,b,d)])}live();return}
   if(b.k==='rub'){const n=Math.max(1,Math.ceil(Math.hypot(x-b.x,y-b.y)/(set.hapus.w*fine()/3)));for(let i=1;i<=n;i++)rub(b.x+(x-b.x)*i/n,b.y+(y-b.y)*i/n);b.x=x;b.y=y;return}
   if(b.k==='tape'){const w=Math.hypot(x-b.x,y-b.y);if(w>16){let r=Math.atan2(y-b.y,x-b.x);if(r>Math.PI/2)r-=Math.PI;if(r<-Math.PI/2)r+=Math.PI;if(Math.abs(r)<.035)r=0;b.t={id:nid(),k:'tape',x:(x+b.x)/2,y:(y+b.y)/2,w,h:set.selotip.w*fine(),r,c:colour(set.selotip),m:set.selotip.m}}live();return}
@@ -848,7 +864,7 @@ function up(e){
   if(q&&P&&e.type==='pointerup'&&Math.hypot(e.clientX-q.x,e.clientY-q.y)<8&&e.timeStamp-q.at<450){if(b.b){P.s=b.b.s;P.i=b.b.i}live();ink();return enter(q.c)}if(!P)return;if(b.k==='tap'){tap=e.type==='pointerup'&&Math.hypot(e.clientX-b.cx,e.clientY-b.cy)<12?[b.x,b.y]:null;return}
   if(b.k==='pan'&&phone()&&fitMode&&!cell)half(nearest(),true);
   if(b.k==='draw'){
-    const[x,y]=at(e),a=b.s.p.at(-1);if(e.type==='pointerup'&&Math.hypot(x-a[0],y-a[1])>1)b.s.p.push([x,y,a[2]]);
+    const[x,y]=at(e),a=b.s.p.at(-1);if(!b.line&&e.type==='pointerup'&&Math.hypot(x-a[0],y-a[1])>1)b.s.p.push([x,y,a[2]]);
     let k=Math.max(0,(P.m.n||1)-1,...P.s.map(s=>s.k));if(P.s.reduce((n,s)=>n+(s.k===k?s.d.length+50:0),0)>60000)k++;
     const s=mk(b.s.t,b.s.c,b.s.w,b.s.p,k);P.s=[...P.s,s];lastInk=s;if(s.t==='stabilo')ink(s.b);else stroke(cv.Ink,s);commit(b.b)}
   if(b.k==='rub'&&P.s!==b.b.s)commit(b.b);
@@ -943,8 +959,8 @@ document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('di
 
 /* ---------- picture export ---------- */
 let dl=null;
-$('bPng').onclick=async()=>{if(!P)return;try{const c=document.createElement('canvas');const x2=LITE?1.25:2;c.width=W*x2;c.height=H*x2;const g=c.getContext('2d');g.scale(x2,x2);paper(g,P.id,P.m);for(const t of P.i)if(!t.top)item(g,t,2);
-  const k=document.createElement('canvas');k.width=c.width;k.height=c.height;const q=k.getContext('2d');q.scale(x2,x2);inkTo(q);g.drawImage(k,0,0,W,H);for(const t of P.i)if(t.top)item(g,t,2);
+$('bPng').onclick=async()=>{if(!P)return;try{const c=document.createElement('canvas');const x2=LITE?1.25:2;c.width=W*x2;c.height=H*x2;const g=c.getContext('2d');g.scale(x2,x2);paper(g,P.id,P.m);const up=risen();for(const t of P.i)if(!t.top&&!up.has(t))item(g,t,2);inkTo(g,null,true);for(const t of P.i)if(up.has(t))item(g,t,2);
+  const k=document.createElement('canvas');k.width=c.width;k.height=c.height;const q=k.getContext('2d');q.scale(x2,x2);inkTo(q,null,false);g.drawImage(k,0,0,W,H);for(const t of P.i)if(t.top)item(g,t,2);
   const b=await new Promise(r=>c.toBlob(r,'image/png'));await dl.save({filename:P.id+'.png',data:b});say('Gambar disimpan')}catch{say('Gambar tidak jadi disimpan',true)}};
 
 /* ---------- backup: one JSON record per line, header first, count last ---------- */
@@ -1040,7 +1056,7 @@ async function start(){
   }catch(e){say('Jurnal belum terbuka',true);$('wait').textContent='';const b=document.createElement('button');b.className='solid';b.textContent='Jurnal belum terbuka. Coba lagi';b.onclick=start;$('wait').append(b)}
 }
 start();
-const fl=document.createElement('link');fl.rel='stylesheet';fl.onload=()=>{hLoad();asked.clear();wraps=new WeakMap;items();place()};fl.href='https://fonts.googleapis.com/css2?family=Amatic+SC:wght@400;700&family=Caveat:wght@400;700&family=Dancing+Script:wght@400;700&family=Gaegu:wght@400;700&family=Indie+Flower&family=Londrina+Solid&family=Raleway:wght@400;700&family=Pacifico&family=Patrick+Hand&family=Playfair+Display:wght@400;700&family=Poppins:wght@400;700&family=Quicksand:wght@400;700&family=Sacramento&family=Shadows+Into+Light&family=Special+Elite&display=swap';document.head.append(fl);
+const fl=document.createElement('link');fl.rel='stylesheet';fl.onload=()=>{hLoad();asked.clear();wraps=new WeakMap;items();place()};fl.href='https://fonts.googleapis.com/css2?family=Amatic+SC:wght@400;700&family=Caveat:wght@400;700&family=Dancing+Script:wght@400;700&family=Gaegu:wght@400;700&family=Indie+Flower&family=Londrina+Solid&family=Raleway:wght@400;700&family=Pacifico&family=Patrick+Hand&family=Playfair+Display:wght@400;700&family=Poppins:wght@400;700&family=Quicksand:wght@400;700&family=Sacramento&family=Shadows+Into+Light&family=Special+Elite&family=Kalam:wght@400;700&family=Chewy&family=Caprasimo&family=Kaushan+Script&family=Yellowtail&family=Pinyon+Script&family=Great+Vibes&display=swap';document.head.append(fl);
 document.fonts?.load('600 40px Grandstander').then(drawPaper).catch(()=>{});
 if(window.claude?.use)claude.use('downloads').then(d=>{dl=d;$('bPng').hidden=!d});
 else{
